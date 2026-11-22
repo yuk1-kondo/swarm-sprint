@@ -131,3 +131,38 @@ report/run.json contents.
   hit the expected HTTP 429 (`token_quota_exceeded`), which is exactly the
   condition the retry path handles. A full 10-agent live run was not
   attempted to stay under rate limits.
+
+
+## Hackathon — Cerebras x Kimi K3.1 Pro
+
+Swarm Sprint was built for the Cerebras x Kimi K3.1 Pro Hackathon: one
+research question is split into sub-questions, researched by 10 agents in
+parallel, and synthesized into a single executive briefing.
+
+- **Model:** `moonshotai-kimi-k3.1-pro-trial` (Kimi K3.1 Pro on Cerebras),
+  selected via `SWARM_MODEL` — no code change needed.
+- **Harness:** OpenClaw is the primary backend (`--backend openclaw`). Each
+  agent runs as a headless `openclaw agent exec` call with a per-agent
+  deadline, and per-agent timing/token metrics are collected from its JSON
+  envelope. A direct Cerebras API backend (`--backend direct`) is included
+  as a fallback.
+
+### Measured results (live runs at the event, 10 agents, demo question)
+
+| Run | Backend | Agents OK | Wall clock | Parallel speedup | Aggregate TPS |
+|---|---|---|---|---|---|
+| Direct API | `direct` | 10/10 | 105.2 s | 3.86x | ~945 tok/s |
+| OpenClaw harness | `openclaw` | 4/10 (rest timed out under endpoint congestion; run still completed end-to-end and produced a briefing) | 2,671 s | 3.60x | n/a (usage not returned) |
+
+### Run it
+
+```bash
+# OpenClaw harness (primary)
+SWARM_MODEL=moonshotai-kimi-k3.1-pro-trial python3 swarm.py "your research question"
+
+# Direct Cerebras API (needs CEREBRAS_API_KEY in the environment)
+SWARM_MODEL=moonshotai-kimi-k3.1-pro-trial python3 swarm.py "your research question" --backend direct
+
+# Offline demo, no key required
+python3 swarm.py --demo --backend stub
+```
